@@ -1,0 +1,14 @@
+# Orange Hunt bot + Mini App API — Cloudflare Worker config.
+# Deployed via Workers Builds (Git-connected): push to main auto-deploys.
+# Never hand-paste bot/worker.js into the dashboard editor (code drifts).
+name = "orange-hunt-bot"
+main = "bot/worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+# KV storage for scores, leaderboards and entitlements.
+# Replace the placeholder id with the real namespace id at deploy time
+# (Cloudflare dashboard → Workers & Pages → KV → create "orange-hunt-game").
+[[kv_namespaces]]
+binding = "GAME_KV"
+id = "REPLACE_WITH_REAL_KV_NAMESPACE_ID"
