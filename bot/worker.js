@@ -355,8 +355,30 @@ function readJson(request) {
   return request.json().catch(function () { return null; });
 }
 
+function debugLog(env, entry) {
+  if (!hasKv(env)) return Promise.resolve();
+  return kvGet(env, "debug:log").then(function (raw) {
+    var arr = [];
+    try { arr = JSON.parse(raw || "[]"); } catch (e) { arr = []; }
+    arr.push(entry);
+    if (arr.length > 30) arr = arr.slice(arr.length - 30);
+    return kvPut(env, "debug:log", JSON.stringify(arr));
+  }).catch(function () {});
+}
+
 function handleApi(request, env, url) {
   var path = url.pathname;
+
+  if (path === "/api/debug" && request.method === "GET") {
+    if (!env.SETUP_KEY || url.searchParams.get("key") !== env.SETUP_KEY) {
+      return Promise.resolve(jsonResponse({ ok: false, error: "forbidden" }, 403));
+    }
+    return kvGet(env, "debug:log").then(function (raw) {
+      var arr = [];
+      try { arr = JSON.parse(raw || "[]"); } catch (e) { arr = []; }
+      return jsonResponse({ ok: true, log: arr });
+    });
+  }
 
   if (path === "/api/leaderboard" && request.method === "GET") {
     if (!hasKv(env)) return Promise.resolve(jsonResponse({ ok: false, error: "leaderboard unavailable" }, 503));
@@ -364,6 +386,8 @@ function handleApi(request, env, url) {
       ? "best:"
       : "score:" + (isDayKey(url.searchParams.get("day")) ? url.searchParams.get("day") : todayKey()) + ":";
     return leaderboardRows(env, prefix).then(function (rows) {
+      debugLog(env, { t: Date.now(), api: "leaderboard", prefix: prefix, rows: rows.length,
+        ua: (request.headers.get("user-agent") || "").slice(0, 80) });
       return jsonResponse({ ok: true, rows: rows.slice(0, 10) });
     });
   }
@@ -410,10 +434,18 @@ function handleApi(request, env, url) {
         if (body.item === "golden") {
           return getEntitlements(env, user.id, todayKey()).then(function (ent) {
             if (ent.goldenToday) return jsonResponse({ ok: false, error: "already active today" }, 409);
-            return createInvoice(env, user, body.item).then(invoiceReply);
+            return createInvoice(env, user, body.item).then(function (res) {
+              debugLog(env, { t: Date.now(), api: "invoice", item: body.item, userId: String(user.id),
+                tgOk: !!(res && res.ok), tgError: (res && res.description) || null });
+              return invoiceReply(res);
+            });
           });
         }
-        return createInvoice(env, user, body.item).then(invoiceReply);
+        return createInvoice(env, user, body.item).then(function (res) {
+          debugLog(env, { t: Date.now(), api: "invoice", item: body.item, userId: String(user.id),
+            tgOk: !!(res && res.ok), tgError: (res && res.description) || null });
+          return invoiceReply(res);
+        });
       }
 
       if (path === "/api/use-revive") {
