@@ -1,10 +1,10 @@
 /* Orange Hunt Mini service worker — network-first so updates land
    immediately; cache is only an offline fallback. API calls (different
    origin) are never cached. */
-var CACHE = "orange-hunt-mini-v1";
+var CACHE = "orange-hunt-mini-v2";
 var CORE = ["./", "./index.html", "./app.js", "./helpers.js",
   "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
-  "./orange.png", "./bomb.png"];
+  "./orange.png", "./bomb.png", "./background.jpg", "./pop.mp3"];
 
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(CORE); }).then(function () { return self.skipWaiting(); }));

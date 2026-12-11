@@ -47,41 +47,51 @@
     };
     applyTheme();
     if (wa.onEvent) wa.onEvent("themeChanged", applyTheme);
-    if (tgUser && tgUser.first_name) {
-      var chip = $("tgGreeting");
-      chip.textContent = "👋 Hi, " + tgUser.first_name + " — good hunting!";
-      chip.style.display = "block";
-    }
   }
 
-  /* ---------- tabs ---------- */
-  var tabs = { Play: $("tabPlay"), Board: $("tabBoard"), Shop: $("tabShop") };
-  var tabBtns = { Play: $("tabBtnPlay"), Board: $("tabBtnBoard"), Shop: $("tabBtnShop") };
-  var tabHistory = [];
-  function showTab(name, fromBack) {
-    var current = Object.keys(tabs).filter(function (k) { return tabs[k].classList.contains("active"); })[0];
-    if (current && current !== name && !fromBack) tabHistory.push(current);
-    Object.keys(tabs).forEach(function (k) {
-      tabs[k].classList.toggle("active", k === name);
-      tabBtns[k].classList.toggle("active", k === name);
-    });
-    if (name === "Board") loadBoard();
-    if (name === "Shop") refreshShop();
+  /* ---------- slide-over menu panel (☰) ----------
+     Opening the panel mid-round pauses the game (see update loop):
+     the seeded schedule is driven by elapsed play time, and paused
+     time never advances it, so the orchard can't desync. */
+  var panelOpen = false;
+  var paused = false;
+  function setPaused(v) {
+    paused = v;
+    $("pausedChip").style.display = v ? "block" : "none";
+  }
+  function openPanel() {
+    if (panelOpen) return;
+    panelOpen = true;
+    $("panel").classList.add("open");
+    $("panelBackdrop").classList.add("open");
+    if (phase === "playing" || phase === "countdown") setPaused(true);
+    $("stopBtn").style.display =
+      (phase === "playing" || phase === "countdown") ? "flex" : "none";
+    renderProfile();
+    loadBoard();
+    refreshEntitlements().then(renderProfile);
     syncBack();
   }
-  tabBtns.Play.onclick = function () { showTab("Play"); };
-  tabBtns.Board.onclick = function () { showTab("Board"); };
-  tabBtns.Shop.onclick = function () { showTab("Shop"); };
+  function closePanel() {
+    if (!panelOpen) return;
+    panelOpen = false;
+    $("panel").classList.remove("open");
+    $("panelBackdrop").classList.remove("open");
+    setPaused(false);
+    syncBack();
+  }
+  $("menuBtn").onclick = openPanel;
+  $("panelClose").onclick = closePanel;
+  $("panelBackdrop").onclick = closePanel;
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closePanel();
+  });
   function syncBack() {
     if (!inTelegram || !wa.BackButton) return;
-    if (tabHistory.length) wa.BackButton.show(); else wa.BackButton.hide();
+    if (panelOpen) wa.BackButton.show(); else wa.BackButton.hide();
   }
   if (inTelegram && wa.BackButton) {
-    wa.BackButton.onClick(function () {
-      var prev = tabHistory.pop();
-      if (prev) showTab(prev, true);
-      syncBack();
-    });
+    wa.BackButton.onClick(function () { closePanel(); });
   }
 
   /* ---------- API ---------- */
@@ -236,13 +246,44 @@
   var revivesUsedThisRun = 0, lastTs = null, loopRunning = false;
   var runDay = H.todayKey();
 
+  /* ---------- sound (his original pop.mp3 + background.mp3) ----------
+     Toggle persisted; music only ever starts after the PLAY tap
+     (autoplay rules) and stays low. */
+  var soundOn = true;
+  try { soundOn = localStorage.getItem("ohm-sound") !== "off"; } catch (e) {}
+  var popAudio = null, musicAudio = null;
+  function renderSoundToggle() {
+    $("soundState").textContent = soundOn ? "On" : "Off";
+    $("soundToggle").firstElementChild.textContent =
+      (soundOn ? "🔊" : "🔇") + " Game sound";
+  }
+  function startMusic() {
+    if (!soundOn) return;
+    if (!musicAudio) {
+      musicAudio = new Audio("background.mp3");
+      musicAudio.loop = true;
+      musicAudio.volume = 0.12;
+      musicAudio.preload = "auto";
+    }
+    musicAudio.play().catch(function () {});
+  }
+  function stopMusic() { if (musicAudio) musicAudio.pause(); }
+  $("soundToggle").onclick = function () {
+    soundOn = !soundOn;
+    try { localStorage.setItem("ohm-sound", soundOn ? "on" : "off"); } catch (e) {}
+    renderSoundToggle();
+    if (soundOn) { ensureAudio(); if (phase === "playing" || phase === "countdown") startMusic(); }
+    else stopMusic();
+  };
+  renderSoundToggle();
+
   var audioCtx = null;
   function ensureAudio() {
     if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(function () {});
   }
   function tone(freqs, type, vol, dur) {
-    if (!audioCtx) return;
+    if (!soundOn || !audioCtx) return;
     try {
       var t = audioCtx.currentTime;
       freqs.forEach(function (f, i) {
@@ -256,10 +297,18 @@
       });
     } catch (e) {}
   }
-  function pop() { tone([520], "sine", 0.12, 0.12); }
+  function pop() {
+    if (!soundOn) return;
+    try {
+      if (!popAudio) { popAudio = new Audio("pop.mp3"); popAudio.volume = 0.5; }
+      var a = popAudio.cloneNode();
+      a.volume = 0.5;
+      a.play().catch(function () { tone([520], "sine", 0.12, 0.12); });
+    } catch (e) { tone([520], "sine", 0.12, 0.12); }
+  }
   function ding() { tone([880, 1318], "sine", 0.16, 0.28); }
   function boom() {
-    if (!audioCtx) return;
+    if (!soundOn || !audioCtx) return;
     try {
       var dur = 0.5, buf = audioCtx.createBuffer(1, audioCtx.sampleRate * dur, audioCtx.sampleRate);
       var data = buf.getChannelData(0);
@@ -275,8 +324,14 @@
     } catch (e) {}
   }
 
+  /* Full/wide stage, but spawns stay in a centred band on very wide
+     screens so the orchard doesn't spread beyond reach. */
+  function spawnBand() {
+    var w = Math.min(canvas.width, 960);
+    return { x: (canvas.width - w) / 2, w: w };
+  }
   function entitySize() {
-    return Math.max(48, Math.round(Math.min(canvas.width, canvas.height) * 0.11));
+    return Math.max(48, Math.round(Math.min(spawnBand().w, canvas.height) * 0.11));
   }
   function burst(x, y, colors, n, power) {
     for (var i = 0; i < n; i++) {
@@ -328,6 +383,7 @@
     if (lastTs === null) lastTs = ts;
     var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
+    if (paused) dt = 0; // menu open: freeze timer, spawns and falling fruit
 
     ctx.save();
     if (shakeT > 0) { shakeT -= dt; ctx.translate((Math.random() * 18 - 9), (Math.random() * 18 - 9)); }
@@ -360,10 +416,11 @@
         spawnAcc -= interval;
         var s = H.nextSpawn(spawnRng, elapsed, goldenChance());
         var size = entitySize();
-        oranges.push({ x: s.orange.xFrac * (canvas.width - size), y: -size, size: size,
+        var band = spawnBand();
+        oranges.push({ x: band.x + s.orange.xFrac * (band.w - size), y: -size, size: size,
           speed: s.orange.speed, golden: s.orange.golden, age: 0 });
         if (s.bomb) {
-          bombs.push({ x: s.bomb.xFrac * (canvas.width - size), y: -size, size: size,
+          bombs.push({ x: band.x + s.bomb.xFrac * (band.w - size), y: -size, size: size,
             speed: s.bomb.speed, bomb: true, age: 0 });
         }
       }
@@ -428,7 +485,7 @@
   }
 
   function handleHit(x, y) {
-    if (phase !== "playing") return;
+    if (phase !== "playing" || paused) return;
     var i, o, cx, cy;
     for (i = oranges.length - 1; i >= 0; i--) {
       o = oranges[i];
@@ -485,11 +542,49 @@
   }
   function syncDailyLine() {
     $("dailyLine").textContent = dailyLineText();
-    $("menuDaily").textContent = dailyLineText();
+  }
+
+  /* Profile + title stats from on-device daily record + entitlements. */
+  function renderProfile() {
+    var daily = loadDaily();
+    var today = H.todayKey();
+    var best = daily.lastDay === today ? (daily.todayBest || 0) : 0;
+    var streak = daily.streak || 0;
+    if (tgUser) {
+      $("profileName").textContent =
+        (tgUser.first_name || "Hunter") + (tgUser.last_name ? " " + tgUser.last_name : "");
+      $("profileSub").textContent = tgUser.username ? "@" + tgUser.username : "Daily orchard hunter";
+      if (tgUser.photo_url) {
+        var img = $("profilePhoto");
+        img.src = tgUser.photo_url;
+        img.style.display = "block";
+        $("profileFallback").style.display = "none";
+        img.onerror = function () {
+          img.style.display = "none";
+          $("profileFallback").style.display = "flex";
+        };
+      }
+    } else {
+      $("profileName").textContent = "Hunter";
+      $("profileSub").textContent = "Open inside Telegram for your profile";
+    }
+    $("profileBest").textContent = String(best);
+    $("profileStreak").textContent = streak ? "🔥 " + streak : "0";
+    $("profileRevives").textContent = inTelegram && ent.loaded ? String(ent.revives) : "—";
+    $("profileGolden").textContent = inTelegram && ent.loaded
+      ? (ent.goldenToday ? "🌟 Active" : "Off") : "—";
+    if (best > 0 || streak > 0) {
+      $("titleStats").style.display = "flex";
+      $("titleBest").textContent = String(best);
+      $("titleStreak").textContent = String(streak);
+    }
   }
 
   function startGame() {
+    closePanel();
+    setPaused(false);
     ensureAudio();
+    startMusic();
     runDay = H.todayKey();
     spawnRng = H.dailyRng(runDay);
     setScore(0);
@@ -515,13 +610,16 @@
 
   function endGame(reason) {
     phase = "over";
-    $("overReason").textContent = reason === "bomb" ? "💣 Boom! The bomb got you." : "⏰ Time's up!";
+    setPaused(false);
+    $("overReason").textContent = reason === "bomb" ? "💣 Boom! The bomb got you."
+      : reason === "stop" ? "🛑 Game stopped" : "⏰ Time's up!";
     $("finalScore").textContent = String(score);
     var daily = H.recordDaily(loadDaily(), runDay, score);
     try { localStorage.setItem("ohm-daily", JSON.stringify(daily)); } catch (e) {}
     $("dailyBest").textContent = String(daily.todayBest || 0);
     $("dayStreak").textContent = String(daily.streak || 1);
     renderReviveButton();
+    renderProfile();
     $("overOverlay").style.display = "flex";
     submitScore();
   }
@@ -601,9 +699,17 @@
       });
   }
 
+  $("stopBtn").onclick = function () {
+    if (phase !== "playing" && phase !== "countdown") return;
+    closePanel();
+    endGame("stop");
+  };
+
   $("playBtn").onclick = startGame;
   $("againBtn").onclick = startGame;
-  $("shareBtn").onclick = function () {
+  $("shareBtn").onclick = shareScore;
+  $("shareBtn2").onclick = shareScore;
+  function shareScore() {
     var text = "🍊 I scored " + score + " in Orange Hunt today (" + runDay + "). Same orchard for everyone — beat that!";
     if (inTelegram && wa.openTelegramLink) {
       wa.openTelegramLink("https://t.me/share/url?url=" + encodeURIComponent(GAME_URL) +
@@ -620,7 +726,8 @@
   /* ---------- boot ---------- */
   syncDailyLine();
   renderShop();
-  refreshEntitlements().then(syncDailyLine);
+  renderProfile();
+  refreshEntitlements().then(function () { syncDailyLine(); renderProfile(); });
   if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
     navigator.serviceWorker.register("sw.js").catch(function () {});
   }
@@ -630,7 +737,8 @@
     tgActive: inTelegram,
     helpers: H,
     state: function () {
-      return { phase: phase, score: score, timeLeft: timeLeft,
+      return { phase: phase, score: score, timeLeft: timeLeft, elapsed: elapsed,
+        paused: paused, panelOpen: panelOpen, soundOn: soundOn,
         oranges: oranges.length, bombs: bombs.length, ent: ent };
     },
     entities: function () {
@@ -640,6 +748,7 @@
     start: startGame,
     hit: handleHit,
     setTimeLeft: function (s) { timeLeft = s; },
-    showTab: showTab
+    openPanel: openPanel,
+    closePanel: closePanel
   };
 })();
