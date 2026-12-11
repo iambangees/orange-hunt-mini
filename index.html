@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Orange Hunt — Daily orchard, same for everyone</title>
+<meta name="description" content="Tap the oranges, dodge the bombs. One seeded orchard per day — identical for every player. Telegram Mini App with Stars revives and a Golden Orchard pass.">
+<meta name="theme-color" content="#0d2818">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="Orange Hunt">
+<meta property="og:description" content="Tap the oranges, dodge the bombs. Same orchard for everyone, every day.">
+<meta property="og:image" content="banner.png">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0d2818; --card:#14351f; --card2:#1a4228; --text:#fff7ea; --muted:#b9d3bd;
+    --acc:#ff8f1f; --acc2:#ffb347; --gold:#ffd740; --line:#245233; --danger:#ff5252;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+  body{min-height:100dvh;display:flex;flex-direction:column;}
+  .wrap{width:100%;max-width:560px;margin:0 auto;padding:10px 12px 16px;flex:1;display:flex;flex-direction:column;}
+  header{display:flex;align-items:center;gap:10px;padding:4px 2px 10px;}
+  header img{width:40px;height:40px;border-radius:10px;}
+  header h1{font-size:17px;margin:0;line-height:1.35;
+    font-family:"Press Start 2P",ui-monospace,monospace;color:var(--acc2);}
+  header .tag{color:var(--muted);font-size:13px;}
+  #tgGreeting{display:none;background:var(--card);border:1px solid var(--line);
+    border-radius:999px;padding:6px 12px;font-size:13px;margin:0 0 10px;width:fit-content;}
+  nav.tabs{display:flex;gap:8px;margin-bottom:12px;}
+  nav.tabs button{flex:1;padding:11px 4px;border-radius:12px;border:1px solid var(--line);
+    background:var(--card);color:var(--muted);font-size:15px;font-weight:600;cursor:pointer;}
+  nav.tabs button.active{background:var(--acc);border-color:var(--acc);color:#241300;}
+  section.tab{display:none;flex:1;flex-direction:column;}
+  section.tab.active{display:flex;}
+
+  /* ---- game ---- */
+  #stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);
+    background:linear-gradient(180deg,#123a20 0%,#0d2818 55%,#081c10 100%);
+    height:min(68dvh,620px);min-height:420px;touch-action:none;user-select:none;}
+  #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
+    align-items:flex-start;padding:10px 12px;pointer-events:none;z-index:3;}
+  .hudbox{background:rgba(6,24,13,.72);border:1px solid var(--line);border-radius:12px;
+    padding:6px 12px;text-align:center;min-width:76px;}
+  .hudbox .lab{font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;}
+  .hudbox .val{font-size:24px;font-weight:800;line-height:1.05;}
+  #timerVal.low{color:var(--danger);}
+  #comboVal{color:var(--gold);}
+  .bump{animation:bump .18s ease;}
+  @keyframes bump{40%{transform:scale(1.18);}}
+  .overlay{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;padding:20px;
+    background:rgba(6,24,13,.78);backdrop-filter:blur(2px);}
+  .overlay h2{margin:0 0 10px;font-size:24px;line-height:1.5;color:var(--acc2);
+    font-family:"Press Start 2P",ui-monospace,monospace;text-shadow:3px 3px 0 #7a3c00;}
+  #playBtn,#againBtn{background:#ffd21f;color:#3a2a00;box-shadow:0 6px 0 #b38f00;
+    font-family:"Press Start 2P",ui-monospace,monospace;font-size:15px;padding:18px 26px;}
+  #playBtn:active,#againBtn:active{box-shadow:0 3px 0 #b38f00;}
+  #overReason{font-size:16px;}
+  .overlay p{color:var(--muted);margin:4px 0 14px;max-width:340px;line-height:1.45;}
+  .bigbtn{background:var(--acc);color:#241300;border:0;border-radius:14px;cursor:pointer;
+    font-size:19px;font-weight:800;padding:15px 34px;box-shadow:0 6px 0 #b35f00;}
+  .bigbtn:active{transform:translateY(3px);box-shadow:0 3px 0 #b35f00;}
+  .bigbtn:disabled{opacity:.55;}
+  .ghostbtn{background:transparent;color:var(--text);border:1px solid var(--line);
+    border-radius:14px;cursor:pointer;font-size:16px;font-weight:600;padding:13px 24px;}
+  .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  #countdown{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;
+    font-size:96px;font-weight:900;color:var(--acc2);text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none;}
+  #countdown.pop{animation:pop .55s ease;}
+  @keyframes pop{0%{transform:scale(1.6);opacity:0;}40%{transform:scale(1);opacity:1;}}
+  .statgrid{display:flex;gap:10px;margin:8px 0 16px;}
+  .statgrid .hudbox{min-width:96px;}
+  #dailyLine{color:var(--muted);font-size:13px;text-align:center;margin-top:10px;}
+  #submitLine{color:var(--muted);font-size:13px;text-align:center;margin-top:6px;min-height:18px;}
+
+  /* ---- leaderboard / shop ---- */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;}
+  .seg{display:flex;gap:8px;margin-bottom:12px;}
+  .seg button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);
+    background:transparent;color:var(--muted);font-weight:600;cursor:pointer;font-size:15px;}
+  .seg button.active{background:var(--card2);color:var(--text);border-color:var(--acc);}
+  table.board{width:100%;border-collapse:collapse;font-size:15px;}
+  table.board td,table.board th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;}
+  table.board td.rk{width:44px;font-weight:800;color:var(--acc2);}
+  table.board td.sc{text-align:right;font-weight:800;}
+  table.board tr.me td{background:rgba(255,143,31,.14);}
+  .empty{color:var(--muted);text-align:center;padding:22px 8px;line-height:1.5;}
+  .shopitem{display:flex;gap:14px;align-items:flex-start;}
+  .shopitem .ic{font-size:38px;line-height:1;}
+  .shopitem h3{margin:0 0 4px;font-size:18px;}
+  .shopitem p{margin:0;color:var(--muted);line-height:1.45;font-size:14px;}
+  .shopitem .buy{margin-left:auto;flex:none;background:var(--acc);color:#241300;border:0;
+    border-radius:12px;font-weight:800;font-size:16px;padding:12px 16px;cursor:pointer;}
+  .shopitem .buy:disabled{opacity:.5;}
+  .owned{color:var(--gold);font-weight:700;font-size:14px;margin-top:6px;}
+  .note{color:var(--muted);font-size:13.5px;line-height:1.55;}
+  .note b{color:var(--text);}
+  footer{border-top:1px solid var(--line);padding:14px 4px 4px;color:var(--muted);font-size:14px;}
+  body.telegram footer{display:none;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icon-192.png" alt="">
+    <div>
+      <h1>🍊 Orange Hunt</h1>
+      <div class="tag">Tap the oranges. Dodge the bombs.</div>
+    </div>
+  </header>
+  <div id="tgGreeting"></div>
+
+  <nav class="tabs">
+    <button id="tabBtnPlay" class="active">🎮 Play</button>
+    <button id="tabBtnBoard">🏆 Leaderboard</button>
+    <button id="tabBtnShop">⭐ Shop</button>
+  </nav>
+
+  <!-- PLAY -->
+  <section class="tab active" id="tabPlay">
+    <div id="stage">
+      <canvas id="gameCanvas"></canvas>
+      <div id="hud">
+        <div class="hudbox"><div class="lab">Score</div><div class="val" id="scoreVal">0</div></div>
+        <div class="hudbox" id="comboBox" style="visibility:hidden"><div class="lab">Combo</div><div class="val" id="comboVal">×0</div></div>
+        <div class="hudbox"><div class="lab">Time</div><div class="val" id="timerVal">60</div></div>
+      </div>
+      <div id="countdown">3</div>
+
+      <div class="overlay" id="menuOverlay">
+        <h2>ORANGE<br>HUNT</h2>
+        <p>Tap the oranges. Dodge the bombs.<br>You have 60 seconds!<br>
+        Chain combos for bonuses, grab golden oranges for +5 and +3s.</p>
+        <button class="bigbtn" id="playBtn">▶ PLAY</button>
+        <p id="menuDaily" style="margin-top:14px;font-size:13px;"></p>
+      </div>
+
+      <div class="overlay" id="overOverlay" style="display:none">
+        <h2 id="overReason">⏰ Time's up!</h2>
+        <div class="statgrid">
+          <div class="hudbox"><div class="lab">Score</div><div class="val" id="finalScore">0</div></div>
+          <div class="hudbox"><div class="lab">Today's best</div><div class="val" id="dailyBest">0</div></div>
+          <div class="hudbox"><div class="lab">Day streak</div><div class="val" id="dayStreak">1</div></div>
+        </div>
+        <div class="btnrow">
+          <button class="bigbtn" id="reviveBtn" style="display:none">🛡 Revive</button>
+          <button class="bigbtn" id="againBtn">↻ Play again</button>
+          <button class="ghostbtn" id="shareBtn">📤 Share score</button>
+        </div>
+        <p id="reviveHint" style="font-size:13px;margin-top:12px;"></p>
+      </div>
+    </div>
+    <div id="dailyLine"></div>
+    <div id="submitLine"></div>
+  </section>
+
+  <!-- LEADERBOARD -->
+  <section class="tab" id="tabBoard">
+    <div class="seg">
+      <button id="segToday" class="active">Today</button>
+      <button id="segAll">All-time</button>
+    </div>
+    <div class="card" id="boardCard">
+      <div class="empty" id="boardEmpty">Loading…</div>
+      <table class="board" id="boardTable" style="display:none">
+        <tbody id="boardBody"></tbody>
+      </table>
+    </div>
+    <p class="note" id="boardNote"></p>
+  </section>
+
+  <!-- SHOP -->
+  <section class="tab" id="tabShop">
+    <div class="card shopitem">
+      <div class="ic">🛡</div>
+      <div>
+        <h3>Revive</h3>
+        <p>When a bomb or the clock ends your run: clear the bombs, +15 seconds and a brief shield. Stock up, use anytime.</p>
+        <div class="owned" id="reviveOwned"></div>
+      </div>
+      <button class="buy" id="buyRevive">10 ⭐</button>
+    </div>
+    <div class="card shopitem">
+      <div class="ic">🌟</div>
+      <div>
+        <h3>Golden Orchard day pass</h3>
+        <p>Golden oranges (+5 points, +3 seconds) spawn far more often for the rest of today (UTC).</p>
+        <div class="owned" id="goldenOwned"></div>
+      </div>
+      <button class="buy" id="buyGolden">25 ⭐</button>
+    </div>
+    <div class="card">
+      <p class="note" id="shopNote"></p>
+    </div>
+  </section>
+
+  <footer id="familyFooter">
+    <div style="font-weight:700;margin-bottom:6px;">More from Bangees</div>
+    <nav style="font-size:14.5px;line-height:2;" id="familyNav"></nav>
+  </footer>
+</div>
+
+<script src="helpers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
