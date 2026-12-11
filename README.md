@@ -46,3 +46,15 @@ node test-unit.js     # helpers: seed determinism, score maths, sanity cap
 node bot/test-bot.js  # worker: initData HMAC, scores, invoices, grants
 node test-browser.js  # headless game + mock API (needs demo-video puppeteer)
 ```
+
+## v2 UI (2026-12-11)
+
+Full-screen jungle stage using Abubakar's original artwork/sounds from
+`orange-hunting-game` (background compressed 2.25MB PNG → 169KB JPG,
+`pop.mp3` as-is, `background.mp3` re-encoded 256k→48k mono, lazy-loaded,
+starts only after the PLAY tap at low volume). No tab bar: a ☰ button
+(top-right) opens a slide-over panel with profile, leaderboard, shop,
+sound toggle (persisted), stop game, share and how-to-play. Opening the
+panel mid-round pauses the round — elapsed play time freezes, so the
+seeded spawn schedule cannot desync. Game logic, seeding, scoring, API
+and Stars flows unchanged from v1.

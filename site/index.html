@@ -12,200 +12,250 @@
 <meta property="og:title" content="Orange Hunt">
 <meta property="og:description" content="Tap the oranges, dodge the bombs. Same orchard for everyone, every day.">
 <meta property="og:image" content="banner.png">
+<link rel="preload" as="image" href="background.jpg">
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg:#0d2818; --card:#14351f; --card2:#1a4228; --text:#fff7ea; --muted:#b9d3bd;
-    --acc:#ff8f1f; --acc2:#ffb347; --gold:#ffd740; --line:#245233; --danger:#ff5252;
+    --bg:#0d2818; --card:rgba(16,46,26,.92); --card2:#1a4228; --text:#fff7ea; --muted:#cfe6d2;
+    --acc:#ff8f1f; --acc2:#ffb347; --gold:#ffd740; --line:rgba(255,255,255,.22); --danger:#ff5252;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);
     font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
-  body{min-height:100dvh;display:flex;flex-direction:column;}
-  .wrap{width:100%;max-width:560px;margin:0 auto;padding:10px 12px 16px;flex:1;display:flex;flex-direction:column;}
-  header{display:flex;align-items:center;gap:10px;padding:4px 2px 10px;}
-  header img{width:40px;height:40px;border-radius:10px;}
-  header h1{font-size:17px;margin:0;line-height:1.35;
-    font-family:"Press Start 2P",ui-monospace,monospace;color:var(--acc2);}
-  header .tag{color:var(--muted);font-size:13px;}
-  #tgGreeting{display:none;background:var(--card);border:1px solid var(--line);
-    border-radius:999px;padding:6px 12px;font-size:13px;margin:0 0 10px;width:fit-content;}
-  nav.tabs{display:flex;gap:8px;margin-bottom:12px;}
-  nav.tabs button{flex:1;padding:11px 4px;border-radius:12px;border:1px solid var(--line);
-    background:var(--card);color:var(--muted);font-size:15px;font-weight:600;cursor:pointer;}
-  nav.tabs button.active{background:var(--acc);border-color:var(--acc);color:#241300;}
-  section.tab{display:none;flex:1;flex-direction:column;}
-  section.tab.active{display:flex;}
 
-  /* ---- game ---- */
-  #stage{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);
-    background:linear-gradient(180deg,#123a20 0%,#0d2818 55%,#081c10 100%);
-    height:min(68dvh,620px);min-height:420px;touch-action:none;user-select:none;}
-  #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
-  #hud{position:absolute;top:0;left:0;right:0;display:flex;justify-content:space-between;
-    align-items:flex-start;padding:10px 12px;pointer-events:none;z-index:3;}
-  .hudbox{background:rgba(6,24,13,.72);border:1px solid var(--line);border-radius:12px;
-    padding:6px 12px;text-align:center;min-width:76px;}
+  /* ---- full-screen stage over the original jungle artwork ---- */
+  #stage{position:fixed;inset:0;height:100dvh;overflow:hidden;touch-action:none;user-select:none;
+    background:#0d2818 url("background.jpg") center center / cover no-repeat;}
+  #stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+    background:linear-gradient(180deg,rgba(4,20,10,.42) 0%,rgba(4,20,10,.08) 30%,rgba(4,20,10,.08) 70%,rgba(4,20,10,.45) 100%);}
+  #gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;}
+
+  /* ---- HUD ---- */
+  #hud{position:absolute;top:0;left:0;right:0;z-index:6;display:flex;justify-content:space-between;
+    align-items:flex-start;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 0;pointer-events:none;}
+  .hudbox{background:rgba(6,24,13,.68);border:1px solid var(--line);border-radius:12px;
+    padding:6px 12px;text-align:center;min-width:76px;backdrop-filter:blur(3px);}
   .hudbox .lab{font-size:10px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase;}
-  .hudbox .val{font-size:24px;font-weight:800;line-height:1.05;}
+  .hudbox .val{font-size:24px;font-weight:800;line-height:1.05;text-shadow:0 2px 6px rgba(0,0,0,.5);}
+  #timerBox{position:absolute;left:50%;transform:translateX(-50%);}
   #timerVal.low{color:var(--danger);}
+  #comboBox{position:absolute;left:12px;top:calc(84px + env(safe-area-inset-top));}
   #comboVal{color:var(--gold);}
   .bump{animation:bump .18s ease;}
   @keyframes bump{40%{transform:scale(1.18);}}
-  .overlay{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;text-align:center;padding:20px;
-    background:rgba(6,24,13,.78);backdrop-filter:blur(2px);}
-  .overlay h2{margin:0 0 10px;font-size:24px;line-height:1.5;color:var(--acc2);
-    font-family:"Press Start 2P",ui-monospace,monospace;text-shadow:3px 3px 0 #7a3c00;}
+  #menuBtn{pointer-events:auto;flex:none;width:52px;height:52px;border-radius:14px;cursor:pointer;
+    background:rgba(6,24,13,.68);border:1px solid var(--line);color:var(--text);
+    font-size:24px;line-height:1;backdrop-filter:blur(3px);}
+  #menuBtn:active{background:rgba(255,143,31,.85);color:#241300;}
+
+  /* ---- overlays (title / game over) ---- */
+  .overlay{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;padding:20px 18px;
+    overflow-y:auto;background:rgba(4,20,10,.34);}
+  .overlay h2{margin:0 0 12px;font-size:clamp(30px,9vw,52px);line-height:1.45;color:var(--acc2);
+    font-family:"Press Start 2P",ui-monospace,monospace;
+    text-shadow:3px 3px 0 #7a3c00,0 6px 24px rgba(0,0,0,.65);}
+  #titleOrange{width:84px;height:84px;filter:drop-shadow(0 8px 16px rgba(0,0,0,.55));
+    animation:bob 2.2s ease-in-out infinite;}
+  @keyframes bob{50%{transform:translateY(-9px);}}
+  .tagline{font-family:"Press Start 2P",ui-monospace,monospace;font-size:clamp(10px,3vw,13px);
+    line-height:2;color:#fff;text-shadow:2px 2px 0 rgba(0,0,0,.75);margin:14px 0 22px;}
   #playBtn,#againBtn{background:#ffd21f;color:#3a2a00;box-shadow:0 6px 0 #b38f00;
-    font-family:"Press Start 2P",ui-monospace,monospace;font-size:15px;padding:18px 26px;}
+    font-family:"Press Start 2P",ui-monospace,monospace;font-size:16px;padding:20px 44px;}
   #playBtn:active,#againBtn:active{box-shadow:0 3px 0 #b38f00;}
-  #overReason{font-size:16px;}
-  .overlay p{color:var(--muted);margin:4px 0 14px;max-width:340px;line-height:1.45;}
+  .overlay p{color:var(--muted);margin:4px 0 14px;max-width:380px;line-height:1.45;
+    text-shadow:0 1px 4px rgba(0,0,0,.8);}
   .bigbtn{background:var(--acc);color:#241300;border:0;border-radius:14px;cursor:pointer;
     font-size:19px;font-weight:800;padding:15px 34px;box-shadow:0 6px 0 #b35f00;}
   .bigbtn:active{transform:translateY(3px);box-shadow:0 3px 0 #b35f00;}
   .bigbtn:disabled{opacity:.55;}
-  .ghostbtn{background:transparent;color:var(--text);border:1px solid var(--line);
+  .ghostbtn{background:rgba(6,24,13,.66);color:var(--text);border:1px solid var(--line);
     border-radius:14px;cursor:pointer;font-size:16px;font-weight:600;padding:13px 24px;}
   .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
-  #countdown{position:absolute;inset:0;z-index:5;display:none;align-items:center;justify-content:center;
-    font-size:96px;font-weight:900;color:var(--acc2);text-shadow:0 4px 24px rgba(0,0,0,.6);pointer-events:none;}
+  #countdown{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;
+    font-size:110px;font-weight:900;color:var(--acc2);text-shadow:0 4px 24px rgba(0,0,0,.7);pointer-events:none;
+    font-family:"Press Start 2P",ui-monospace,monospace;}
   #countdown.pop{animation:pop .55s ease;}
   @keyframes pop{0%{transform:scale(1.6);opacity:0;}40%{transform:scale(1);opacity:1;}}
-  .statgrid{display:flex;gap:10px;margin:8px 0 16px;}
+  .statgrid{display:flex;gap:10px;margin:8px 0 16px;flex-wrap:wrap;justify-content:center;}
   .statgrid .hudbox{min-width:96px;}
-  #dailyLine{color:var(--muted);font-size:13px;text-align:center;margin-top:10px;}
-  #submitLine{color:var(--muted);font-size:13px;text-align:center;margin-top:6px;min-height:18px;}
+  #dailyLine{color:#fff;font-size:13px;text-align:center;margin-top:18px;
+    background:rgba(6,24,13,.6);border-radius:999px;padding:7px 14px;}
+  #submitLine{color:#fff;font-size:14px;text-align:center;margin-top:12px;min-height:20px;
+    text-shadow:0 1px 4px rgba(0,0,0,.85);}
+  #pausedChip{position:absolute;left:50%;top:calc(84px + env(safe-area-inset-top));transform:translateX(-50%);
+    z-index:6;display:none;background:rgba(6,24,13,.78);border:1px solid var(--acc);color:var(--gold);
+    border-radius:999px;padding:7px 16px;font-weight:800;letter-spacing:.08em;pointer-events:none;}
 
-  /* ---- leaderboard / shop ---- */
-  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;}
+  /* ---- slide-over menu panel ---- */
+  #panelBackdrop{position:fixed;inset:0;z-index:8;background:rgba(0,0,0,.5);
+    opacity:0;pointer-events:none;transition:opacity .25s;}
+  #panelBackdrop.open{opacity:1;pointer-events:auto;}
+  #panel{position:fixed;top:0;right:0;bottom:0;z-index:9;width:min(88vw,380px);
+    background:var(--card);border-left:1px solid var(--line);backdrop-filter:blur(8px);
+    transform:translateX(105%);transition:transform .28s ease;overflow-y:auto;
+    padding:calc(14px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));}
+  #panel.open{transform:translateX(0);box-shadow:-18px 0 44px rgba(0,0,0,.5);}
+  #panel h3{margin:22px 0 10px;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc2);}
+  #panel h3:first-of-type{margin-top:14px;}
+  #panelClose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:42px;height:42px;
+    border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);
+    font-size:19px;cursor:pointer;}
+  .profile{display:flex;gap:12px;align-items:center;padding-right:48px;}
+  .profile img{width:54px;height:54px;border-radius:50%;border:2px solid var(--acc);object-fit:cover;}
+  .profile .avatarFallback{width:54px;height:54px;border-radius:50%;border:2px solid var(--acc);
+    display:flex;align-items:center;justify-content:center;font-size:28px;background:var(--card2);flex:none;}
+  .profile .pname{font-size:18px;font-weight:800;}
+  .profile .psub{color:var(--muted);font-size:13px;}
+  .pstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;}
+  .pstats .hudbox{min-width:0;}
+  .pstats .val{font-size:19px;}
+  .menurow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
+    background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;color:var(--text);font-size:16px;font-weight:700;cursor:pointer;margin-bottom:10px;}
+  .menurow:active{background:rgba(255,143,31,.25);}
+  .menurow.danger{color:#ffb3b3;border-color:rgba(255,82,82,.55);}
   .seg{display:flex;gap:8px;margin-bottom:12px;}
   .seg button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);
     background:transparent;color:var(--muted);font-weight:600;cursor:pointer;font-size:15px;}
   .seg button.active{background:var(--card2);color:var(--text);border-color:var(--acc);}
   table.board{width:100%;border-collapse:collapse;font-size:15px;}
-  table.board td,table.board th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;}
+  table.board td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;}
   table.board td.rk{width:44px;font-weight:800;color:var(--acc2);}
   table.board td.sc{text-align:right;font-weight:800;}
-  table.board tr.me td{background:rgba(255,143,31,.14);}
-  .empty{color:var(--muted);text-align:center;padding:22px 8px;line-height:1.5;}
-  .shopitem{display:flex;gap:14px;align-items:flex-start;}
-  .shopitem .ic{font-size:38px;line-height:1;}
-  .shopitem h3{margin:0 0 4px;font-size:18px;}
-  .shopitem p{margin:0;color:var(--muted);line-height:1.45;font-size:14px;}
+  table.board tr.me td{background:rgba(255,143,31,.16);}
+  .empty{color:var(--muted);text-align:center;padding:20px 8px;line-height:1.5;}
+  .shopitem{display:flex;gap:12px;align-items:flex-start;background:rgba(255,255,255,.06);
+    border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;}
+  .shopitem .ic{font-size:34px;line-height:1;}
+  .shopitem h4{margin:0 0 4px;font-size:17px;}
+  .shopitem p{margin:0;color:var(--muted);line-height:1.45;font-size:13.5px;}
   .shopitem .buy{margin-left:auto;flex:none;background:var(--acc);color:#241300;border:0;
-    border-radius:12px;font-weight:800;font-size:16px;padding:12px 16px;cursor:pointer;}
+    border-radius:12px;font-weight:800;font-size:15px;padding:12px 14px;cursor:pointer;}
   .shopitem .buy:disabled{opacity:.5;}
-  .owned{color:var(--gold);font-weight:700;font-size:14px;margin-top:6px;}
+  .owned{color:var(--gold);font-weight:700;font-size:13.5px;margin-top:6px;}
   .note{color:var(--muted);font-size:13.5px;line-height:1.55;}
   .note b{color:var(--text);}
-  footer{border-top:1px solid var(--line);padding:14px 4px 4px;color:var(--muted);font-size:14px;}
+  footer{margin-top:26px;border-top:1px solid var(--line);padding:14px 2px 4px;color:var(--muted);font-size:14px;}
   body.telegram footer{display:none;}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <img src="icon-192.png" alt="">
-    <div>
-      <h1>🍊 Orange Hunt</h1>
-      <div class="tag">Tap the oranges. Dodge the bombs.</div>
-    </div>
-  </header>
-  <div id="tgGreeting"></div>
+<div id="stage">
+  <canvas id="gameCanvas"></canvas>
 
-  <nav class="tabs">
-    <button id="tabBtnPlay" class="active">🎮 Play</button>
-    <button id="tabBtnBoard">🏆 Leaderboard</button>
-    <button id="tabBtnShop">⭐ Shop</button>
-  </nav>
+  <div id="hud">
+    <div class="hudbox"><div class="lab">Score</div><div class="val" id="scoreVal">0</div></div>
+    <div class="hudbox" id="timerBox"><div class="lab">Time</div><div class="val" id="timerVal">60</div></div>
+    <button id="menuBtn" aria-label="Open menu">☰</button>
+  </div>
+  <div class="hudbox" id="comboBox" style="visibility:hidden"><div class="lab">Combo</div><div class="val" id="comboVal">×0</div></div>
+  <div id="pausedChip">⏸ PAUSED</div>
+  <div id="countdown">3</div>
 
-  <!-- PLAY -->
-  <section class="tab active" id="tabPlay">
-    <div id="stage">
-      <canvas id="gameCanvas"></canvas>
-      <div id="hud">
-        <div class="hudbox"><div class="lab">Score</div><div class="val" id="scoreVal">0</div></div>
-        <div class="hudbox" id="comboBox" style="visibility:hidden"><div class="lab">Combo</div><div class="val" id="comboVal">×0</div></div>
-        <div class="hudbox"><div class="lab">Time</div><div class="val" id="timerVal">60</div></div>
-      </div>
-      <div id="countdown">3</div>
-
-      <div class="overlay" id="menuOverlay">
-        <h2>ORANGE<br>HUNT</h2>
-        <p>Tap the oranges. Dodge the bombs.<br>You have 60 seconds!<br>
-        Chain combos for bonuses, grab golden oranges for +5 and +3s.</p>
-        <button class="bigbtn" id="playBtn">▶ PLAY</button>
-        <p id="menuDaily" style="margin-top:14px;font-size:13px;"></p>
-      </div>
-
-      <div class="overlay" id="overOverlay" style="display:none">
-        <h2 id="overReason">⏰ Time's up!</h2>
-        <div class="statgrid">
-          <div class="hudbox"><div class="lab">Score</div><div class="val" id="finalScore">0</div></div>
-          <div class="hudbox"><div class="lab">Today's best</div><div class="val" id="dailyBest">0</div></div>
-          <div class="hudbox"><div class="lab">Day streak</div><div class="val" id="dayStreak">1</div></div>
-        </div>
-        <div class="btnrow">
-          <button class="bigbtn" id="reviveBtn" style="display:none">🛡 Revive</button>
-          <button class="bigbtn" id="againBtn">↻ Play again</button>
-          <button class="ghostbtn" id="shareBtn">📤 Share score</button>
-        </div>
-        <p id="reviveHint" style="font-size:13px;margin-top:12px;"></p>
-      </div>
+  <!-- TITLE -->
+  <div class="overlay" id="menuOverlay">
+    <img id="titleOrange" src="orange.png" alt="">
+    <h2>ORANGE<br>HUNT</h2>
+    <div class="tagline">Tap the oranges. Dodge the bombs.<br>You have 60 seconds!</div>
+    <button class="bigbtn" id="playBtn">PLAY</button>
+    <p style="margin-top:16px;font-size:13.5px;">Chain combos for bonuses, grab golden oranges for +5 and +3s. Tap ☰ for leaderboard, shop and settings.</p>
+    <div class="statgrid" id="titleStats" style="display:none;margin:2px 0 4px;">
+      <div class="hudbox"><div class="lab">Today's best</div><div class="val" id="titleBest">0</div></div>
+      <div class="hudbox"><div class="lab">Day streak</div><div class="val" id="titleStreak">0</div></div>
     </div>
     <div id="dailyLine"></div>
+  </div>
+
+  <!-- GAME OVER -->
+  <div class="overlay" id="overOverlay" style="display:none">
+    <h2 id="overReason">⏰ Time's up!</h2>
+    <div class="statgrid">
+      <div class="hudbox"><div class="lab">Score</div><div class="val" id="finalScore">0</div></div>
+      <div class="hudbox"><div class="lab">Today's best</div><div class="val" id="dailyBest">0</div></div>
+      <div class="hudbox"><div class="lab">Day streak</div><div class="val" id="dayStreak">1</div></div>
+    </div>
+    <div class="btnrow">
+      <button class="bigbtn" id="reviveBtn" style="display:none">🛡 Revive</button>
+      <button class="bigbtn" id="againBtn">↻ Play again</button>
+      <button class="ghostbtn" id="shareBtn">📤 Share score</button>
+    </div>
+    <p id="reviveHint" style="font-size:13px;margin-top:12px;"></p>
     <div id="submitLine"></div>
-  </section>
+  </div>
+</div>
 
-  <!-- LEADERBOARD -->
-  <section class="tab" id="tabBoard">
-    <div class="seg">
-      <button id="segToday" class="active">Today</button>
-      <button id="segAll">All-time</button>
-    </div>
-    <div class="card" id="boardCard">
-      <div class="empty" id="boardEmpty">Loading…</div>
-      <table class="board" id="boardTable" style="display:none">
-        <tbody id="boardBody"></tbody>
-      </table>
-    </div>
-    <p class="note" id="boardNote"></p>
-  </section>
+<!-- SLIDE-OVER MENU -->
+<div id="panelBackdrop"></div>
+<aside id="panel" aria-label="Game menu">
+  <button id="panelClose" aria-label="Close menu">✕</button>
 
-  <!-- SHOP -->
-  <section class="tab" id="tabShop">
-    <div class="card shopitem">
-      <div class="ic">🛡</div>
-      <div>
-        <h3>Revive</h3>
-        <p>When a bomb or the clock ends your run: clear the bombs, +15 seconds and a brief shield. Stock up, use anytime.</p>
-        <div class="owned" id="reviveOwned"></div>
-      </div>
-      <button class="buy" id="buyRevive">10 ⭐</button>
+  <div class="profile">
+    <img id="profilePhoto" alt="" style="display:none">
+    <div class="avatarFallback" id="profileFallback">🍊</div>
+    <div>
+      <div class="pname" id="profileName">Hunter</div>
+      <div class="psub" id="profileSub">Daily orchard hunter</div>
     </div>
-    <div class="card shopitem">
-      <div class="ic">🌟</div>
-      <div>
-        <h3>Golden Orchard day pass</h3>
-        <p>Golden oranges (+5 points, +3 seconds) spawn far more often for the rest of today (UTC).</p>
-        <div class="owned" id="goldenOwned"></div>
-      </div>
-      <button class="buy" id="buyGolden">25 ⭐</button>
+  </div>
+  <div class="pstats">
+    <div class="hudbox"><div class="lab">Today's best</div><div class="val" id="profileBest">—</div></div>
+    <div class="hudbox"><div class="lab">Day streak</div><div class="val" id="profileStreak">—</div></div>
+    <div class="hudbox"><div class="lab">Revives ready</div><div class="val" id="profileRevives">—</div></div>
+    <div class="hudbox"><div class="lab">Golden Orchard</div><div class="val" id="profileGolden">—</div></div>
+  </div>
+
+  <h3>🏆 Leaderboard</h3>
+  <div class="seg">
+    <button id="segToday" class="active">Today</button>
+    <button id="segAll">All-time</button>
+  </div>
+  <div id="boardCard">
+    <div class="empty" id="boardEmpty">Loading…</div>
+    <table class="board" id="boardTable" style="display:none">
+      <tbody id="boardBody"></tbody>
+    </table>
+  </div>
+  <p class="note" id="boardNote"></p>
+
+  <h3>⭐ Shop</h3>
+  <div class="shopitem">
+    <div class="ic">🛡</div>
+    <div>
+      <h4>Revive</h4>
+      <p>When a bomb or the clock ends your run: clear the bombs, +15 seconds and a brief shield. Stock up, use anytime.</p>
+      <div class="owned" id="reviveOwned"></div>
     </div>
-    <div class="card">
-      <p class="note" id="shopNote"></p>
+    <button class="buy" id="buyRevive">10 ⭐</button>
+  </div>
+  <div class="shopitem">
+    <div class="ic">🌟</div>
+    <div>
+      <h4>Golden Orchard day pass</h4>
+      <p>Golden oranges (+5 points, +3 seconds) spawn far more often for the rest of today (UTC).</p>
+      <div class="owned" id="goldenOwned"></div>
     </div>
-  </section>
+    <button class="buy" id="buyGolden">25 ⭐</button>
+  </div>
+  <p class="note" id="shopNote"></p>
+
+  <h3>⚙️ Settings</h3>
+  <button class="menurow" id="soundToggle"><span>🔊 Game sound</span><span id="soundState">On</span></button>
+  <button class="menurow danger" id="stopBtn" style="display:none"><span>🛑 Stop game</span><span>›</span></button>
+  <button class="menurow" id="shareBtn2"><span>📤 Share score</span><span>›</span></button>
+
+  <h3>❓ How to play</h3>
+  <p class="note">Tap oranges to score (+1). Chain quick taps to build a combo — every 5th combo hit is worth +5.
+  Golden oranges give +5 points and +3 seconds. Bombs end your run.
+  Everyone gets the <b>same orchard each day</b> (UTC), so the leaderboard is fair — a new orchard drops at midnight UTC.</p>
 
   <footer id="familyFooter">
     <div style="font-weight:700;margin-bottom:6px;">More from Bangees</div>
     <nav style="font-size:14.5px;line-height:2;" id="familyNav"></nav>
   </footer>
-</div>
+</aside>
 
 <script src="helpers.js"></script>
 <script src="app.js"></script>
