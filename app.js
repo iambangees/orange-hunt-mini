@@ -96,11 +96,18 @@
 
   /* ---------- API ---------- */
   function api(path, opts) {
-    return fetch(API_BASE + path, opts).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) {
-        return { status: r.status, body: j };
+    var attempt = function (n) {
+      return fetch(API_BASE + path, opts).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          return { status: r.status, body: j };
+        });
+      }).catch(function (e) {
+        if (n >= 3) throw e;
+        return new Promise(function (res) { setTimeout(res, 700 * n); })
+          .then(function () { return attempt(n + 1); });
       });
-    });
+    };
+    return attempt(1);
   }
   function apiPost(path, payload) {
     return api(path, {
