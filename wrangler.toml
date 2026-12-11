@@ -11,4 +11,4 @@ workers_dev = true
 # (Cloudflare dashboard → Workers & Pages → KV → create "orange-hunt-game").
 [[kv_namespaces]]
 binding = "GAME_KV"
-id = "REPLACE_WITH_REAL_KV_NAMESPACE_ID"
+id = "174fb4e6936246bb9c2f54c4fe61324b"
