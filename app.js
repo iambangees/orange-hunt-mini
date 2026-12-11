@@ -10,7 +10,10 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var params = new URLSearchParams(location.search);
-  var API_BASE = params.get("api") || "https://orange-hunt-bot.iambangees.workers.dev";
+  // Primary API route is the Vercel relay: some mobile networks fail to
+  // reach *.workers.dev from Telegram's WebView. Direct Worker is fallback.
+  var API_BASE = params.get("api") || "https://orange-hunt-api.vercel.app";
+  var API_FALLBACK = "https://orange-hunt-bot.iambangees.workers.dev";
   var GAME_URL = "https://iambangees.github.io/orange-hunt-mini/";
 
   /* ---------- family footer (hidden inside Telegram) ---------- */
@@ -96,18 +99,21 @@
 
   /* ---------- API ---------- */
   function api(path, opts) {
-    var attempt = function (n) {
-      return fetch(API_BASE + path, opts).then(function (r) {
+    var attempt = function (base, n) {
+      return fetch(base + path, opts).then(function (r) {
         return r.json().catch(function () { return {}; }).then(function (j) {
           return { status: r.status, body: j };
         });
       }).catch(function (e) {
-        if (n >= 3) throw e;
-        return new Promise(function (res) { setTimeout(res, 700 * n); })
-          .then(function () { return attempt(n + 1); });
+        if (n < 3) {
+          return new Promise(function (res) { setTimeout(res, 700 * n); })
+            .then(function () { return attempt(base, n + 1); });
+        }
+        if (base !== API_FALLBACK && !params.get("api")) return attempt(API_FALLBACK, 1);
+        throw e;
       });
     };
-    return attempt(1);
+    return attempt(API_BASE, 1);
   }
   function apiPost(path, payload) {
     return api(path, {
