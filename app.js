@@ -169,7 +169,12 @@
         });
       })
       .then(function (ok) { if (ok && after) after(); return ok; })
-      .catch(function () { return false; });
+      .catch(function (e) {
+        var msg = "Couldn't open the Stars payment: " + ((e && e.message) || e) +
+          ". Screenshot this and send it to Abubakar.";
+        if (wa && wa.showAlert) wa.showAlert(msg); else alert(msg);
+        return false;
+      });
   }
   $("buyRevive").onclick = function () { buy("revive"); };
   $("buyGolden").onclick = function () { buy("golden"); };
