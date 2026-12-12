@@ -75,7 +75,7 @@
     border-radius:14px;cursor:pointer;font-size:16px;font-weight:600;padding:13px 24px;}
   .btnrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
   #countdown{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;
-    font-size:110px;font-weight:900;color:var(--acc2);text-shadow:0 4px 24px rgba(0,0,0,.7);pointer-events:none;
+    font-size:clamp(56px,18vh,110px);font-weight:900;color:var(--acc2);text-shadow:0 4px 24px rgba(0,0,0,.7);pointer-events:none;
     font-family:"Press Start 2P",ui-monospace,monospace;}
   #countdown.pop{animation:pop .55s ease;}
   @keyframes pop{0%{transform:scale(1.6);opacity:0;}40%{transform:scale(1);opacity:1;}}
@@ -100,7 +100,7 @@
   #panel.open{transform:translateX(0);box-shadow:-18px 0 44px rgba(0,0,0,.5);}
   #panel h3{margin:22px 0 10px;font-size:15px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc2);}
   #panel h3:first-of-type{margin-top:14px;}
-  #panelClose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:42px;height:42px;
+  #panelClose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:44px;height:44px;
     border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);
     font-size:19px;cursor:pointer;}
   .profile{display:flex;gap:12px;align-items:center;padding-right:48px;}
@@ -118,7 +118,7 @@
   .menurow:active{background:rgba(255,143,31,.25);}
   .menurow.danger{color:#ffb3b3;border-color:rgba(255,82,82,.55);}
   .seg{display:flex;gap:8px;margin-bottom:12px;}
-  .seg button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);
+  .seg button{flex:1;padding:10px;min-height:44px;border-radius:10px;border:1px solid var(--line);
     background:transparent;color:var(--muted);font-weight:600;cursor:pointer;font-size:15px;}
   .seg button.active{background:var(--card2);color:var(--text);border-color:var(--acc);}
   table.board{width:100%;border-collapse:collapse;font-size:15px;}
@@ -140,6 +140,19 @@
   .note b{color:var(--text);}
   footer{margin-top:26px;border-top:1px solid var(--line);padding:14px 2px 4px;color:var(--muted);font-size:14px;}
   body.telegram footer{display:none;}
+  /* short / landscape screens: keep title clear of the HUD and fit the overlay */
+  @media (max-height:540px){
+    .overlay{justify-content:flex-start;padding-top:calc(72px + env(safe-area-inset-top));padding-bottom:12px;}
+    #titleOrange{width:44px;height:44px;}
+    .overlay h2{font-size:clamp(24px,6vh,34px);margin-bottom:4px;}
+    .tagline{margin:6px 0 12px;line-height:1.8;}
+    #playBtn,#againBtn{padding:14px 36px;}
+    .overlay p{margin:8px 0 4px;}
+    #dailyLine{margin-top:8px;}
+    .statgrid{margin:4px 0 8px;}
+    #comboBox,#pausedChip{top:calc(72px + env(safe-area-inset-top));}
+  }
+  @media (max-width:380px){ .hudbox{min-width:66px;padding:6px 9px;} .hudbox .val{font-size:21px;} #menuBtn{width:48px;height:48px;} }
 </style>
 </head>
 <body>
