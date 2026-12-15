@@ -1,8 +1,8 @@
 /* Orange Hunt Mini service worker — network-first so updates land
    immediately; cache is only an offline fallback. API calls (different
    origin) are never cached. */
-var CACHE = "orange-hunt-mini-v9";
-var CORE = ["./", "./index.html", "./app.js", "./helpers.js",
+var CACHE = "orange-hunt-mini-v10";
+var CORE = ["./", "./index.html", "./app.js", "./helpers.js", "./icons.js",
   "./manifest.webmanifest", "./icon-192.png", "./icon-512.png",
   "./orange.png", "./bomb.png", "./background.jpg", "./pop.mp3"];
 

@@ -7,6 +7,10 @@
 (function () {
   "use strict";
   var H = window.OHHelpers;
+  var IC = window.OHIcons;
+  IC.hydrate(document);
+  /* Stars price label with drawn filled star (Telegram Stars currency). */
+  function starPrice(n) { return n + " " + IC.icon("starFill", 16, "starIc"); }
   var $ = function (id) { return document.getElementById(id); };
 
   var params = new URLSearchParams(location.search);
@@ -17,7 +21,7 @@
   var GAME_URL = "https://iambangees.github.io/orange-hunt-mini/";
 
   /* ---------- family footer (hidden inside Telegram) ---------- */
-  $("familyNav").innerHTML = '<a href="https://iambangees.github.io/bangees-hub/" style="color:#cfe0ff;text-decoration:none;font-weight:600;">More projects by Bangees →</a>';
+  $("familyNav").innerHTML = '<a href="https://iambangees.github.io/bangees-hub/" style="color:#cfe0ff;text-decoration:none;font-weight:600;">More projects by Bangees ' + IC.icon("arrowRight", 16) + '</a>';
 
   /* ---------- Telegram layer ---------- */
   var wa = (window.Telegram && window.Telegram.WebApp) || null;
@@ -38,7 +42,7 @@
     if (wa.onEvent) wa.onEvent("themeChanged", applyTheme);
   }
 
-  /* ---------- slide-over menu panel (☰) ----------
+  /* ---------- slide-over menu panel ----------
      Opening the panel mid-round pauses the game (see update loop):
      the seeded schedule is driven by elapsed play time, and paused
      time never advances it, so the orchard can't desync. */
@@ -46,7 +50,7 @@
   var paused = false;
   function setPaused(v) {
     paused = v;
-    $("pausedChip").style.display = v ? "block" : "none";
+    $("pausedChip").style.display = v ? "flex" : "none";
   }
   function openPanel() {
     if (panelOpen) return;
@@ -129,11 +133,13 @@
   }
 
   function renderShop() {
+    $("buyRevive").innerHTML = starPrice(10);
+    $("buyGolden").innerHTML = starPrice(25);
     $("reviveOwned").textContent = inTelegram && ent.loaded
       ? (ent.revives > 0 ? "You have " + ent.revives + " revive" + (ent.revives === 1 ? "" : "s") + " ready." : "")
       : "";
-    $("goldenOwned").textContent = inTelegram && ent.loaded && ent.goldenToday
-      ? "🌟 Active today — golden oranges are raining." : "";
+    $("goldenOwned").innerHTML = inTelegram && ent.loaded && ent.goldenToday
+      ? IC.icon("golden", 17) + "<span>Active today \u2014 golden oranges are raining.</span>" : "";
     $("buyGolden").disabled = !inTelegram || (ent.loaded && ent.goldenToday);
     $("buyRevive").disabled = !inTelegram;
     $("shopNote").innerHTML = inTelegram
@@ -208,14 +214,17 @@
         return;
       }
       if (!rows.length) {
-        empty.textContent = boardMode === "today"
-          ? "No scores yet today. Be the first on the board 🍊"
-          : "No scores yet. Be the first on the board 🍊";
+        empty.innerHTML = '<span class="emptyIc">' + IC.icon("orange", 40) + "</span>" +
+          (boardMode === "today"
+            ? "No scores yet today. Be the first on the board."
+            : "No scores yet. Be the first on the board.");
         return;
       }
       var myId = tgUser ? String(tgUser.id) : null;
       body.innerHTML = rows.map(function (row, i) {
-        var medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
+        var medal = i < 3
+          ? '<span class="medal m' + (i + 1) + '">' + IC.icon("medal", 19) + "</span>"
+          : '<span class="medal mn">' + (i + 1) + "</span>";
         return '<tr' + (myId && String(row.userId) === myId ? ' class="me"' : "") + ">" +
           '<td class="rk">' + medal + "</td><td>" + esc(row.name || "Hunter") + "</td>" +
           '<td class="sc">' + (row.score | 0) + "</td></tr>";
@@ -258,8 +267,8 @@
   var popAudio = null, musicAudio = null;
   function renderSoundToggle() {
     $("soundState").textContent = soundOn ? "On" : "Off";
-    $("soundToggle").firstElementChild.textContent =
-      (soundOn ? "🔊" : "🔇") + " Game sound";
+    $("soundLabel").innerHTML =
+      IC.icon(soundOn ? "volume" : "volumeX", 20) + "Game sound";
   }
   function startMusic() {
     if (!soundOn) return;
@@ -500,7 +509,7 @@
           setScore(score + H.goldenPoints());
           timeLeft = Math.min(99, timeLeft + H.GOLDEN_TIME_BONUS);
           burst(cx, cy, ["#ffd740", "#fff59d", "#ffffff"], 22, 320);
-          floater(cx, cy - 10, "+5 ⏱+3", "#ffd740");
+          floater(cx, cy - 10, "+5  +3s", "#ffd740");
           ding();
         } else {
           combo++; comboWindow = 2.5;
@@ -522,7 +531,7 @@
         bombs.splice(i, 1);
         if (shieldT > 0) {
           burst(cx, cy, ["#80d8ff", "#b3e5fc", "#ffffff"], 18, 300);
-          floater(cx, cy - 10, "🛡 BLOCKED", "#80d8ff");
+          floater(cx, cy - 10, "BLOCKED", "#80d8ff");
           ding();
           return;
         }
@@ -540,12 +549,13 @@
     handleHit(e.clientX - r.left, e.clientY - r.top);
   });
 
-  function dailyLineText() {
-    return "📅 Today: " + H.todayKey() + " · Same orchard for everyone · New orchard tomorrow (UTC)" +
-      (ent.goldenToday ? " · 🌟 Golden Orchard active" : "");
-  }
   function syncDailyLine() {
-    $("dailyLine").textContent = dailyLineText();
+    $("dailyLine").innerHTML = "<span>" + IC.icon("calendar", 15) +
+      " Today: " + H.todayKey() +
+      " \u00b7 Same orchard for everyone \u00b7 New orchard tomorrow (UTC)" +
+      (ent.goldenToday
+        ? " \u00b7 " + IC.icon("golden", 15) + " Golden Orchard active" : "") +
+      "</span>";
   }
 
   /* Profile + title stats from on-device daily record + entitlements. */
@@ -573,10 +583,12 @@
       $("profileSub").textContent = "Open inside Telegram for your profile";
     }
     $("profileBest").textContent = String(best);
-    $("profileStreak").textContent = streak ? "🔥 " + streak : "0";
+    $("profileStreak").innerHTML = streak
+      ? IC.icon("flame", 17, "flameIc") + streak : "0";
     $("profileRevives").textContent = inTelegram && ent.loaded ? String(ent.revives) : "—";
-    $("profileGolden").textContent = inTelegram && ent.loaded
-      ? (ent.goldenToday ? "🌟 Active" : "Off") : "—";
+    $("profileGolden").innerHTML = inTelegram && ent.loaded
+      ? (ent.goldenToday ? IC.icon("golden", 17, "goldIc") + "Active" : "Off")
+      : "\u2014";
     if (best > 0 || streak > 0) {
       $("titleStats").style.display = "flex";
       $("titleBest").textContent = String(best);
@@ -615,8 +627,10 @@
   function endGame(reason) {
     phase = "over";
     setPaused(false);
-    $("overReason").textContent = reason === "bomb" ? "💣 Boom! The bomb got you."
-      : reason === "stop" ? "🛑 Game stopped" : "⏰ Time's up!";
+    $("overReason").innerHTML =
+      IC.icon(reason === "bomb" ? "bomb" : reason === "stop" ? "stop" : "clock", 40) +
+      "<span>" + (reason === "bomb" ? "Boom! The bomb got you."
+        : reason === "stop" ? "Game stopped" : "Time's up!") + "</span>";
     $("finalScore").textContent = String(score);
     var daily = H.recordDaily(loadDaily(), runDay, score);
     try { localStorage.setItem("ohm-daily", JSON.stringify(daily)); } catch (e) {}
@@ -632,15 +646,16 @@
     var btn = $("reviveBtn"), hint = $("reviveHint");
     if (inTelegram && ent.loaded && ent.revives > 0) {
       btn.style.display = "inline-block";
-      btn.textContent = "🛡 Revive (" + ent.revives + " left)";
+      btn.innerHTML = IC.icon("shield", 20) + "Revive (" + ent.revives + " left)";
       hint.textContent = "Clear the bombs, +15s, brief shield. Score keeps counting.";
     } else if (inTelegram) {
       btn.style.display = "inline-block";
-      btn.textContent = "🛡 Revive — 10 ⭐";
+      btn.innerHTML = IC.icon("shield", 20) + "Revive \u2014 " + starPrice(10);
       hint.textContent = "Clear the bombs, +15s, brief shield. Score keeps counting.";
     } else {
       btn.style.display = "none";
-      hint.textContent = "Revives are available in the Telegram Mini App (10 ⭐).";
+      hint.innerHTML = "Revives are available in the Telegram Mini App (" +
+        starPrice(10) + ").";
     }
   }
 
@@ -652,7 +667,7 @@
     phase = "playing";
     $("overOverlay").style.display = "none";
     $("timerVal").textContent = String(Math.ceil(timeLeft));
-    floater(canvas.width / 2, canvas.height / 2 - 40, "🛡 +15s", "#80d8ff");
+    floater(canvas.width / 2, canvas.height / 2 - 40, "+15s SHIELD", "#80d8ff");
     if (!loopRunning) { loopRunning = true; lastTs = null; requestAnimationFrame(update); }
   }
 
@@ -691,8 +706,9 @@
     apiPost("/api/score", { initData: initData, score: score, day: runDay })
       .then(function (r) {
         if (r.status === 200 && r.body && r.body.ok) {
-          line.textContent = r.body.rank
-            ? "🏆 You're #" + r.body.rank + " on today's board (best " + r.body.bestToday + ")."
+          line.innerHTML = r.body.rank
+            ? IC.icon("trophy", 16) + " You're #" + r.body.rank +
+              " on today's board (best " + r.body.bestToday + ")."
             : "Score saved. Best today: " + r.body.bestToday + ".";
         } else {
           line.textContent = "Score couldn't be submitted (" + ((r.body && r.body.error) || "offline") + ") — your on-device best is saved.";
@@ -722,7 +738,8 @@
       navigator.share({ title: "Orange Hunt", text: text, url: GAME_URL }).catch(function () {});
     } else if (navigator.clipboard) {
       navigator.clipboard.writeText(text + " " + GAME_URL).then(function () {
-        $("submitLine").textContent = "Score copied — paste it anywhere 📋";
+        $("submitLine").innerHTML =
+          IC.icon("check", 16) + " Score copied \u2014 paste it anywhere";
       }).catch(function () {});
     }
   };
