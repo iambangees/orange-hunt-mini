@@ -1,5 +1,5 @@
 /* Orange Hunt Mini v2 — headless browser checks.
-   Full-screen jungle stage + ☰ slide-over menu (profile / leaderboard /
+   Full-screen jungle stage + slide-over menu (profile / leaderboard /
    shop / sound / stop). Serves site/ locally + a mock Worker API, drives
    the real game: title → play → pause via menu → leaderboard in panel →
    sound toggle persists → stop game → game-over card → shop states.
@@ -88,15 +88,13 @@ const apiServer = http.createServer((req, res) => {
   /* hamburger opens panel: profile + footer links inside */
   await page.click("#menuBtn");
   await sleep(600);
-  log("☰ opens slide-over panel with profile + family footer",
+  log("menu button opens slide-over panel with profile + family footer",
     await page.evaluate(() => {
       const hrefs = [...document.querySelectorAll("footer a")].map((a) => a.href);
       return document.getElementById("panel").classList.contains("open") &&
         /Hunter/.test(document.getElementById("profileName").textContent) &&
-        hrefs.some((h) => h.includes("/tonscope/")) &&
-        hrefs.some((h) => h.includes("/ussd-naija/")) &&
-        hrefs.some((h) => h.includes("discaro.vercel.app")) &&
-        !hrefs.some((h) => h.includes("orange-hunt-mini"));
+        hrefs.length === 1 &&
+        hrefs.some((h) => h.includes("/bangees-hub/"));
     }));
   await page.screenshot({ path: path.join(__dirname, "test-screenshot-menu.png") });
 
@@ -179,8 +177,9 @@ const apiServer = http.createServer((req, res) => {
   await page.screenshot({ path: path.join(__dirname, "test-screenshot-game.png") });
 
   /* opening menu mid-round pauses timer + elapsed; closing resumes */
-  const before = await page.evaluate(() => window.__oh.state());
   await page.click("#menuBtn");
+  await sleep(400);
+  const before = await page.evaluate(() => window.__oh.state());
   await sleep(1500);
   const during = await page.evaluate(() => window.__oh.state());
   log("menu open pauses round (timeLeft + elapsed frozen, stop visible)",
@@ -224,7 +223,45 @@ const apiServer = http.createServer((req, res) => {
     /Open inside Telegram/.test(over.submit) && !over.reviveShown && /Telegram/.test(over.hint));
   await page.screenshot({ path: path.join(__dirname, "test-screenshot-over.png") });
 
-  log("zero console/page errors through run", errors.length === 0, errors.join(" | "));
+
+  /* ---- icon system: custom SVG chrome, zero emoji (canvas exempt) ---- */
+  const iconAudit = await page.evaluate(() => {
+    const emojiRe = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF]/u;
+    const chromeText = document.body.innerText;
+    return {
+      svgCount: document.querySelectorAll("svg.ic").length,
+      emojiInChrome: emojiRe.test(chromeText),
+      menuIcon: !!document.querySelector("#menuBtn svg.ic"),
+      closeIcon: !!document.querySelector("#panelClose svg.ic"),
+      playIcon: !!document.querySelector("#playBtn svg.ic"),
+      shareIcon: !!document.querySelector("#shareBtn svg.ic"),
+      againIcon: !!document.querySelector("#againBtn svg.ic"),
+      avatarIcon: !!document.querySelector("#profileFallback svg.ic"),
+      h3Tiles: document.querySelectorAll("#panel h3 .iconTile svg.ic").length,
+      shopTiles: document.querySelectorAll(".shopitem .shopTile svg.ic").length,
+      buyStars: document.querySelectorAll(".shopitem .buy svg.ic.starIc").length,
+      medals: document.querySelectorAll("#boardBody .medal svg.ic").length,
+      soundIcon: !!document.querySelector("#soundLabel svg.ic"),
+      stopIcon: !!document.querySelector("#stopBtn svg.ic"),
+      dailyIcon: !!document.querySelector("#dailyLine svg.ic"),
+      overIcon: !!document.querySelector("#overReason svg.ic"),
+      footerIcon: !!document.querySelector("footer a svg.ic")
+    };
+  });
+  log("custom SVG icons everywhere, zero emoji in chrome",
+    iconAudit.svgCount >= 35 && !iconAudit.emojiInChrome &&
+    iconAudit.menuIcon && iconAudit.closeIcon && iconAudit.playIcon &&
+    iconAudit.shareIcon && iconAudit.againIcon && iconAudit.avatarIcon &&
+    iconAudit.h3Tiles === 4 && iconAudit.shopTiles === 2 &&
+    iconAudit.buyStars === 2 && iconAudit.medals === 3 &&
+    iconAudit.soundIcon && iconAudit.stopIcon && iconAudit.dailyIcon &&
+    iconAudit.overIcon && iconAudit.footerIcon,
+    JSON.stringify(iconAudit));
+
+  const realErrors = errors.filter((e) =>
+    !/Failed to load resource/.test(e)); // sandbox proxy blocks telegram/fonts CDN
+  log("zero console/page errors through run (excl. sandbox-blocked CDN)",
+    realErrors.length === 0, realErrors.join(" | "));
 
   await browser.close();
   siteServer.close(); apiServer.close();

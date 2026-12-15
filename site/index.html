@@ -152,6 +152,70 @@
     .statgrid{margin:4px 0 8px;}
     #comboBox,#pausedChip{top:calc(72px + env(safe-area-inset-top));}
   }
+
+  /* ---- custom SVG icon system (icons.js, Bangees 24px/1.8 system) ---- */
+  .ic{flex:none;display:inline-block;vertical-align:-.18em;}
+  .iconTile{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;
+    border-radius:11px;background:rgba(255,143,31,.16);border:1px solid rgba(255,179,71,.45);
+    color:var(--acc2);box-shadow:inset 0 1px 0 rgba(255,255,255,.14);}
+  .iconTile.gold{background:rgba(255,215,64,.14);border-color:rgba(255,215,64,.5);color:var(--gold);}
+  .hudbox .lab{display:flex;align-items:center;justify-content:center;gap:5px;}
+  .hudbox .lab .ic{color:var(--acc2);}
+  #timerBox .lab .ic{color:var(--gold);}
+  #comboBox .lab .ic{color:var(--gold);}
+  #menuBtn{display:flex;align-items:center;justify-content:center;transition:background .15s,transform .15s;}
+  #menuBtn:hover{background:rgba(255,143,31,.32);}
+  #menuBtn:active{transform:scale(.94);}
+  #pausedChip{align-items:center;gap:8px;}
+  .bigbtn,.ghostbtn{display:inline-flex;align-items:center;justify-content:center;gap:9px;
+    transition:transform .12s,box-shadow .12s,background .15s;}
+  .ghostbtn:hover{background:rgba(255,143,31,.22);}
+  #playBtn .ic{color:#3a2a00;}
+  .hintline .ic{color:var(--acc2);}
+  #dailyLine{display:inline-flex;align-items:center;justify-content:center;}
+  #dailyLine .ic{color:var(--gold);}
+  #submitLine .ic{color:var(--gold);}
+  #panel h3{display:flex;align-items:center;gap:10px;}
+  #panelClose{display:flex;align-items:center;justify-content:center;transition:background .15s,transform .15s;}
+  #panelClose:hover{background:rgba(255,255,255,.1);}
+  #panelClose:active{transform:scale(.93);}
+  .profile .avatarFallback{color:var(--acc2);}
+  .profile .avatarFallback .ic{vertical-align:0;}
+  .pstats .val{display:flex;align-items:center;justify-content:center;gap:6px;}
+  .pstats .val .ic.flameIc{color:#ff7043;}
+  .pstats .val .ic.goldIc{color:var(--gold);}
+  .menurow .rowlab{display:inline-flex;align-items:center;gap:11px;}
+  .menurow .rowlab .ic{color:var(--acc2);}
+  .menurow.danger .rowlab .ic{color:#ff8a80;}
+  .menurow{transition:background .15s,border-color .15s;}
+  .menurow:hover{border-color:rgba(255,179,71,.6);}
+  .menurow .chev{color:var(--muted);display:inline-flex;}
+  .seg button{display:inline-flex;align-items:center;justify-content:center;gap:7px;transition:background .15s,color .15s,border-color .15s;}
+  table.board td.rk .medal{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;}
+  table.board td.rk .medal .ic{vertical-align:0;}
+  .medal.m1{color:#ffd740;background:rgba(255,215,64,.16);box-shadow:0 0 0 1px rgba(255,215,64,.55);}
+  .medal.m2{color:#e8edf2;background:rgba(232,237,242,.13);box-shadow:0 0 0 1px rgba(232,237,242,.45);}
+  .medal.m3{color:#ffb27a;background:rgba(255,138,80,.15);box-shadow:0 0 0 1px rgba(255,138,80,.5);}
+  .medal.mn{color:var(--muted);font-weight:800;}
+  .empty .emptyIc{display:flex;justify-content:center;color:var(--acc2);margin-bottom:8px;opacity:.9;}
+  .shopitem .shopTile{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;flex:none;
+    border-radius:16px;background:rgba(128,216,255,.13);border:1px solid rgba(128,216,255,.45);color:#80d8ff;}
+  .shopitem .shopTile.gold{background:rgba(255,215,64,.13);border-color:rgba(255,215,64,.5);color:var(--gold);}
+  .shopitem .buy{display:inline-flex;align-items:center;gap:6px;transition:transform .12s,box-shadow .12s;}
+  .shopitem .buy:hover:not(:disabled){transform:translateY(-1px);}
+  .shopitem .buy .starIc{color:#8a5a00;}
+  .owned{display:flex;align-items:center;gap:7px;}
+  .owned .ic{color:var(--gold);}
+  #overReason{display:flex;align-items:center;justify-content:center;gap:14px;}
+  #overReason .ic{color:var(--acc2);filter:drop-shadow(3px 3px 0 rgba(122,60,0,.85));}
+  button:focus-visible,a:focus-visible{outline:2.5px solid var(--gold);outline-offset:2px;}
+  footer a{display:inline-flex;align-items:center;gap:6px;}
+  footer a .ic{transition:transform .15s;}
+  footer a:hover .ic{transform:translateX(3px);}
+  @media (prefers-reduced-motion: reduce){
+    #titleOrange,.bump,#countdown.pop{animation:none !important;}
+    #panel,#panelBackdrop{transition:none;}
+  }
   @media (max-width:380px){ .hudbox{min-width:66px;padding:6px 9px;} .hudbox .val{font-size:21px;} #menuBtn{width:48px;height:48px;} }
 </style>
 </head>
@@ -160,12 +224,12 @@
   <canvas id="gameCanvas"></canvas>
 
   <div id="hud">
-    <div class="hudbox"><div class="lab">Score</div><div class="val" id="scoreVal">0</div></div>
-    <div class="hudbox" id="timerBox"><div class="lab">Time</div><div class="val" id="timerVal">60</div></div>
-    <button id="menuBtn" aria-label="Open menu">☰</button>
+    <div class="hudbox"><div class="lab"><span data-icon="target" data-icon-size="13"></span>Score</div><div class="val" id="scoreVal">0</div></div>
+    <div class="hudbox" id="timerBox"><div class="lab"><span data-icon="clock" data-icon-size="13"></span>Time</div><div class="val" id="timerVal">60</div></div>
+    <button id="menuBtn" aria-label="Open menu"><span data-icon="menu" data-icon-size="26"></span></button>
   </div>
-  <div class="hudbox" id="comboBox" style="visibility:hidden"><div class="lab">Combo</div><div class="val" id="comboVal">×0</div></div>
-  <div id="pausedChip">⏸ PAUSED</div>
+  <div class="hudbox" id="comboBox" style="visibility:hidden"><div class="lab"><span data-icon="flame" data-icon-size="13"></span>Combo</div><div class="val" id="comboVal">×0</div></div>
+  <div id="pausedChip"><span data-icon="pause" data-icon-size="15"></span>PAUSED</div>
   <div id="countdown">3</div>
 
   <!-- TITLE -->
@@ -173,27 +237,27 @@
     <img id="titleOrange" src="orange.png" alt="">
     <h2>ORANGE<br>HUNT</h2>
     <div class="tagline">Tap the oranges. Dodge the bombs.<br>You have 60 seconds!</div>
-    <button class="bigbtn" id="playBtn">PLAY</button>
-    <p style="margin-top:16px;font-size:13.5px;">Chain combos for bonuses, grab golden oranges for +5 and +3s. Tap ☰ for leaderboard, shop and settings.</p>
+    <button class="bigbtn" id="playBtn"><span data-icon="play" data-icon-size="17"></span>PLAY</button>
+    <p class="hintline" style="margin-top:16px;font-size:13.5px;">Chain combos for bonuses, grab golden oranges for +5 and +3s. Tap <span data-icon="menu" data-icon-size="15"></span> for leaderboard, shop and settings.</p>
     <div class="statgrid" id="titleStats" style="display:none;margin:2px 0 4px;">
-      <div class="hudbox"><div class="lab">Today's best</div><div class="val" id="titleBest">0</div></div>
-      <div class="hudbox"><div class="lab">Day streak</div><div class="val" id="titleStreak">0</div></div>
+      <div class="hudbox"><div class="lab"><span data-icon="trophy" data-icon-size="13"></span>Today's best</div><div class="val" id="titleBest">0</div></div>
+      <div class="hudbox"><div class="lab"><span data-icon="flame" data-icon-size="13"></span>Day streak</div><div class="val" id="titleStreak">0</div></div>
     </div>
     <div id="dailyLine"></div>
   </div>
 
   <!-- GAME OVER -->
   <div class="overlay" id="overOverlay" style="display:none">
-    <h2 id="overReason">⏰ Time's up!</h2>
+    <h2 id="overReason"></h2>
     <div class="statgrid">
-      <div class="hudbox"><div class="lab">Score</div><div class="val" id="finalScore">0</div></div>
-      <div class="hudbox"><div class="lab">Today's best</div><div class="val" id="dailyBest">0</div></div>
-      <div class="hudbox"><div class="lab">Day streak</div><div class="val" id="dayStreak">1</div></div>
+      <div class="hudbox"><div class="lab"><span data-icon="target" data-icon-size="13"></span>Score</div><div class="val" id="finalScore">0</div></div>
+      <div class="hudbox"><div class="lab"><span data-icon="trophy" data-icon-size="13"></span>Today's best</div><div class="val" id="dailyBest">0</div></div>
+      <div class="hudbox"><div class="lab"><span data-icon="flame" data-icon-size="13"></span>Day streak</div><div class="val" id="dayStreak">1</div></div>
     </div>
     <div class="btnrow">
-      <button class="bigbtn" id="reviveBtn" style="display:none">🛡 Revive</button>
-      <button class="bigbtn" id="againBtn">↻ Play again</button>
-      <button class="ghostbtn" id="shareBtn">📤 Share score</button>
+      <button class="bigbtn" id="reviveBtn" style="display:none"></button>
+      <button class="bigbtn" id="againBtn"><span data-icon="replay" data-icon-size="19"></span>Play again</button>
+      <button class="ghostbtn" id="shareBtn"><span data-icon="share" data-icon-size="18"></span>Share score</button>
     </div>
     <p id="reviveHint" style="font-size:13px;margin-top:12px;"></p>
     <div id="submitLine"></div>
@@ -203,27 +267,27 @@
 <!-- SLIDE-OVER MENU -->
 <div id="panelBackdrop"></div>
 <aside id="panel" aria-label="Game menu">
-  <button id="panelClose" aria-label="Close menu">✕</button>
+  <button id="panelClose" aria-label="Close menu"><span data-icon="x" data-icon-size="20"></span></button>
 
   <div class="profile">
     <img id="profilePhoto" alt="" style="display:none">
-    <div class="avatarFallback" id="profileFallback">🍊</div>
+    <div class="avatarFallback" id="profileFallback"><span data-icon="orange" data-icon-size="32"></span></div>
     <div>
       <div class="pname" id="profileName">Hunter</div>
       <div class="psub" id="profileSub">Daily orchard hunter</div>
     </div>
   </div>
   <div class="pstats">
-    <div class="hudbox"><div class="lab">Today's best</div><div class="val" id="profileBest">—</div></div>
-    <div class="hudbox"><div class="lab">Day streak</div><div class="val" id="profileStreak">—</div></div>
-    <div class="hudbox"><div class="lab">Revives ready</div><div class="val" id="profileRevives">—</div></div>
-    <div class="hudbox"><div class="lab">Golden Orchard</div><div class="val" id="profileGolden">—</div></div>
+    <div class="hudbox"><div class="lab"><span data-icon="trophy" data-icon-size="13"></span>Today's best</div><div class="val" id="profileBest">—</div></div>
+    <div class="hudbox"><div class="lab"><span data-icon="flame" data-icon-size="13"></span>Day streak</div><div class="val" id="profileStreak">—</div></div>
+    <div class="hudbox"><div class="lab"><span data-icon="shield" data-icon-size="13"></span>Revives ready</div><div class="val" id="profileRevives">—</div></div>
+    <div class="hudbox"><div class="lab"><span data-icon="golden" data-icon-size="13"></span>Golden Orchard</div><div class="val" id="profileGolden">—</div></div>
   </div>
 
-  <h3>🏆 Leaderboard</h3>
+  <h3><span class="iconTile"><span data-icon="trophy" data-icon-size="19"></span></span>Leaderboard</h3>
   <div class="seg">
-    <button id="segToday" class="active">Today</button>
-    <button id="segAll">All-time</button>
+    <button id="segToday" class="active"><span data-icon="calendar" data-icon-size="16"></span>Today</button>
+    <button id="segAll"><span data-icon="trophy" data-icon-size="16"></span>All-time</button>
   </div>
   <div id="boardCard">
     <div class="empty" id="boardEmpty">Loading…</div>
@@ -233,33 +297,33 @@
   </div>
   <p class="note" id="boardNote"></p>
 
-  <h3>⭐ Shop</h3>
+  <h3><span class="iconTile gold"><span data-icon="star" data-icon-size="19"></span></span>Shop</h3>
   <div class="shopitem">
-    <div class="ic">🛡</div>
+    <div class="shopTile"><span data-icon="shield" data-icon-size="28"></span></div>
     <div>
       <h4>Revive</h4>
       <p>When a bomb or the clock ends your run: clear the bombs, +15 seconds and a brief shield. Stock up, use anytime.</p>
       <div class="owned" id="reviveOwned"></div>
     </div>
-    <button class="buy" id="buyRevive">10 ⭐</button>
+    <button class="buy" id="buyRevive"></button>
   </div>
   <div class="shopitem">
-    <div class="ic">🌟</div>
+    <div class="shopTile gold"><span data-icon="golden" data-icon-size="28"></span></div>
     <div>
       <h4>Golden Orchard day pass</h4>
       <p>Golden oranges (+5 points, +3 seconds) spawn far more often for the rest of today (UTC).</p>
       <div class="owned" id="goldenOwned"></div>
     </div>
-    <button class="buy" id="buyGolden">25 ⭐</button>
+    <button class="buy" id="buyGolden"></button>
   </div>
   <p class="note" id="shopNote"></p>
 
-  <h3>⚙️ Settings</h3>
-  <button class="menurow" id="soundToggle"><span>🔊 Game sound</span><span id="soundState">On</span></button>
-  <button class="menurow danger" id="stopBtn" style="display:none"><span>🛑 Stop game</span><span>›</span></button>
-  <button class="menurow" id="shareBtn2"><span>📤 Share score</span><span>›</span></button>
+  <h3><span class="iconTile"><span data-icon="gear" data-icon-size="19"></span></span>Settings</h3>
+  <button class="menurow" id="soundToggle"><span class="rowlab" id="soundLabel"></span><span id="soundState">On</span></button>
+  <button class="menurow danger" id="stopBtn" style="display:none"><span class="rowlab"><span data-icon="stop" data-icon-size="20"></span>Stop game</span><span class="chev"><span data-icon="chevronRight" data-icon-size="18"></span></span></button>
+  <button class="menurow" id="shareBtn2"><span class="rowlab"><span data-icon="share" data-icon-size="20"></span>Share score</span><span class="chev"><span data-icon="chevronRight" data-icon-size="18"></span></span></button>
 
-  <h3>❓ How to play</h3>
+  <h3><span class="iconTile"><span data-icon="help" data-icon-size="19"></span></span>How to play</h3>
   <p class="note">Tap oranges to score (+1). Chain quick taps to build a combo — every 5th combo hit is worth +5.
   Golden oranges give +5 points and +3 seconds. Bombs end your run.
   Everyone gets the <b>same orchard each day</b> (UTC), so the leaderboard is fair — a new orchard drops at midnight UTC.</p>
@@ -269,6 +333,7 @@
   </footer>
 </aside>
 
+<script src="icons.js"></script>
 <script src="helpers.js"></script>
 <script src="app.js"></script>
 </body>

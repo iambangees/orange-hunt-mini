@@ -65,5 +65,36 @@ ok("gap resets streak", d.streak === 1);
 ok("revive 10 Stars, golden 25 Stars",
   H.SHOP.revive.stars === 10 && H.SHOP.golden.stars === 25);
 
+
+/* ---- icon registry (custom SVG, zero emoji UI) ---- */
+const IC = require("./site/icons.js");
+const fs = require("fs");
+const need = ["menu","x","play","pause","replay","stop","share","help","gear",
+  "volume","volumeX","trophy","medal","shield","star","starFill","golden",
+  "orange","bomb","flame","clock","calendar","target","chevronRight","arrowRight","check"];
+ok("icon registry covers all chrome icons",
+  need.every((n) => typeof IC.ICONS[n] === "string" && IC.ICONS[n].length > 10),
+  need.filter((n) => !IC.ICONS[n]).join(","));
+ok("icon() renders svg in Bangees system",
+  /<svg class="ic"/.test(IC.icon("trophy", 20)) &&
+  /stroke-width="1.8"/.test(IC.icon("trophy", 20)) &&
+  /viewBox="0 0 24 24"/.test(IC.icon("trophy", 20)));
+ok("starFill is filled (Stars currency)",
+  /fill="currentColor"/.test(IC.ICONS.starFill));
+const emojiRe = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF\u2B00-\u2BFF]/u;
+ok("no emoji in icon markup",
+  Object.values(IC.ICONS).every((m) => !emojiRe.test(m)));
+const html = fs.readFileSync("./site/index.html", "utf8");
+ok("no emoji in index.html chrome", !emojiRe.test(html));
+const dataIcons = [...html.matchAll(/data-icon="([a-zA-Z]+)"/g)].map((m) => m[1]);
+ok("every data-icon placeholder is registered",
+  dataIcons.length >= 25 && dataIcons.every((n) => IC.ICONS[n]),
+  dataIcons.filter((n) => !IC.ICONS[n]).join(","));
+const app = fs.readFileSync("./site/app.js", "utf8");
+const appIcons = [...app.matchAll(/IC\.icon\("([a-zA-Z]+)"/g)].map((m) => m[1]);
+ok("every IC.icon() call in app.js is registered",
+  appIcons.length >= 12 && appIcons.every((n) => IC.ICONS[n]),
+  appIcons.filter((n) => !IC.ICONS[n]).join(","));
+
 console.log("\n" + pass + "/" + (pass + fail) + " unit checks passed");
 if (fail) process.exit(1);
